@@ -52,7 +52,8 @@ A wallet-based VTU (virtual top-up) platform for Nigeria. Users fund a wallet by
   - Crediting always re-asks Monnify for the paid amount and account; the webhook's own amount is never used. Monnify's sandbox may not sign webhooks: unsigned ones are accepted in sandbox only.
   - **Funding fee:** flat ₦50 per deposit, waived on deposits of ₦50 or less (placeholder; one place to change: `packages/core/src/funding/fees.ts`). Stored as `funding_events.fee_kobo`; the wallet is credited amount − fee.
   - Business: Monnify account exists under the owner's CAC "M-SALMAN VENTURES"; address verification pending, so sandbox/test mode only for now.
-  - Verified on the laptop with the real Monnify sandbox: reserving accounts (Sterling + Wema numbers; account name shown as "See", Monnify shortens names) and crediting a payment end to end via `funding:reconcile` (₦5,000 simulator payment → ₦4,950 credited after the ₦50 fee). Sandbox accounts only receive payments from Monnify's payment simulator (websim.sdk.monnify.com), never real bank transfers. Not yet verified: a real Monnify webhook reaching us (needs a public URL; comes with deployment).
+  - Verified on the laptop with the real Monnify sandbox: reserving accounts (Sterling + Wema numbers; account name shown as "See", Monnify shortens names) and crediting a payment end to end via `funding:reconcile` (₦5,000 simulator payment → ₦4,950 credited after the ₦50 fee). Sandbox accounts only receive payments from Monnify's payment simulator (websim.sdk.monnify.com), never real bank transfers. Verified on staging (19 Nov 2026): six ₦1,000 simulator payments credited once each (₦950) by the 15-minute reconcile job. Not yet verified: a real Monnify webhook for a new payment (the simulator blocked the owner's browser; retry from another network).
+  - **Monnify from Cloudflare Workers** (15–19 Nov 2026): sign-in (`/api/v1/auth/login`) from the staging Worker got `HTTP 401 {"error":"invalid_token"}` (no `responseCode`) while the same keys worked from the laptop. Monnify's own API sits behind Cloudflare, so a Worker reaches it as Cloudflare's shared Worker address `2a06:98c0:3600::103`, not its own IP. Monnify support (ticket #13031203) said the address wasn't blocked at their firewall, then it started working on their side on 19 Nov; they didn't say what changed. If it happens again: Admin → System → **Check Monnify connection** shows the result, a key fingerprint (compare with `pnpm monnify:fingerprint` on the laptop; same code = same keys) and, on failure, copyable details for Monnify support (endpoint, time, reply body and headers).
 
 ## Env vars (never commit real values)
 ```
@@ -93,6 +94,7 @@ Mobile (`apps/mobile/.env.local`, not secret, built into the app): `EXPO_PUBLIC_
 - `APP_ENV` = development | staging | production (`getAppEnv()`; unset → production for a production build, so forgetting it is never looser). Console sign-in codes allowed except in production; on staging they appear in the Worker's logs.
 - Origin check compares the browser's Origin with the `Host` header too (behind Cloudflare the server's own URL can differ).
 - Secrets only in the Worker's dashboard (Variables and Secrets), never in files.
+- **Fixed IP before going live:** Workers have no IP of their own (Paystack, Monnify and live VTpass are all behind Cloudflare and see the shared Worker address). Live gateways/VTpass may require IP whitelisting (VTpass code `027`), so plan a small relay server with a fixed IP for those calls (owner to approve the service first).
 
 ## Setup
 - I run Claude Code in two places, both on this GitHub repo: a **cloud environment** and my **desktop**.
@@ -117,7 +119,7 @@ Mobile (`apps/mobile/.env.local`, not secret, built into the app): `EXPO_PUBLIC_
 ## Roadmap
 1. Monorepo setup + DB + VTpass adapter (sandbox) ✅
 2. Wallet ledger core (credit/debit, tests) ✅
-3. Wallet funding (virtual account + webhook, test mode) ✅ (Monnify sandbox; webhook untested against real Monnify until deployed)
+3. Wallet funding (virtual account + webhook, test mode) ✅ (Monnify sandbox; works on staging via the reconcile job; real webhook for a new payment still to confirm)
 4. Purchase flow: data + airtime, pending re-check, auto-refund ✅
 5. Auth (phone/email OTP) + transaction PIN ✅ (dev code sender; real SMS/email provider still to pick)
 6. Web dashboard + admin panel: 6a backend API ✅ (customer views, admin actions, audit); 6b customer UI (moodboard from Dribbble/Behance-style references, owner redesigns in Figma later); 6c admin UI

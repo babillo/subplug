@@ -267,6 +267,11 @@ One-time setup:
    `DATABASE_URL='…staging…' pnpm admin:grant 08012345678` (your number) and set up two-step
    sign-in at `/admin`.
 9. **Monnify sandbox:** set the webhook URL to `https://<your-staging-address>/api/webhooks/monnify`.
+   Check it on `/admin/system` → **Check Monnify connection**. If sign-in fails there but
+   `pnpm funding:reconcile` works on the laptop, compare the key fingerprint shown with
+   `pnpm monnify:fingerprint` (same code = same keys); if they match, the problem is on Monnify's
+   side: press **Copy details** and send them to Monnify support. Payments that arrive meanwhile
+   aren't lost: they're credited once each when sign-in works again.
 10. **Mobile:** set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` to the staging address.
 
 Check it: `https://<your-staging-address>/api/health` → `{"ok":true,…}`; `/admin/system` shows
