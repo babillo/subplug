@@ -8,7 +8,10 @@ import { createMonnifyGatewayFromEnv, MonnifyGateway } from "./gateway.ts";
 const SANDBOX = "https://sandbox.monnify.com";
 const KEYS = { apiKey: "MK_TEST_APIKEY123", secretKey: "SECRETKEY456", contractCode: "1234567890" };
 
-type FakeResponse = { status?: number; body: unknown } | { status?: number; raw: string } | Error;
+type FakeResponse =
+  | { status?: number; body: unknown; headers?: Record<string, string> }
+  | { status?: number; raw: string; headers?: Record<string, string> }
+  | Error;
 
 function fakeFetch(...responses: FakeResponse[]) {
   return vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => {
@@ -16,7 +19,7 @@ function fakeFetch(...responses: FakeResponse[]) {
     if (!next) throw new Error("fakeFetch: no response queued");
     if (next instanceof Error) throw next;
     const text = "raw" in next ? next.raw : JSON.stringify(next.body);
-    return new Response(text, { status: next.status ?? 200 });
+    return new Response(text, { status: next.status ?? 200, headers: next.headers });
   });
 }
 
@@ -150,6 +153,22 @@ describe("checkConnection", () => {
   it("throws the sign-in error when Monnify refuses", async () => {
     const fetchFn = fakeFetch({ status: 401, body: { error: "invalid_token" } });
     await expect(gatewayWith(fetchFn).checkConnection()).rejects.toThrow(/HTTP 401/);
+  });
+
+  it("keeps Monnify's reply headers (minus cookies) on the error, for support", async () => {
+    const fetchFn = fakeFetch({
+      status: 401,
+      body: { error: "invalid_token" },
+      headers: { "cf-ray": "abc123-LHR", "set-cookie": "session=secret" },
+    });
+    const error = await gatewayWith(fetchFn)
+      .checkConnection()
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(FundingGatewayError);
+    const headers = (error as FundingGatewayError).responseHeaders;
+    expect(headers?.["cf-ray"]).toBe("abc123-LHR");
+    expect(headers?.["set-cookie"]).toBeUndefined();
+    expect(JSON.stringify(headers)).not.toContain(KEYS.secretKey);
   });
 });
 

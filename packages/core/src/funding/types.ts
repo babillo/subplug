@@ -67,6 +67,8 @@ export class FundingGatewayError extends Error {
   readonly httpStatus: number | null;
   readonly gatewayCode: string | null;
   readonly raw: unknown;
+  /** The reply's headers (cookies removed), for support requests. Never our request headers. */
+  readonly responseHeaders: Record<string, string> | null;
   constructor(
     message: string,
     details: {
@@ -74,6 +76,7 @@ export class FundingGatewayError extends Error {
       httpStatus?: number | null;
       gatewayCode?: string | null;
       raw?: unknown;
+      responseHeaders?: Record<string, string> | null;
     },
   ) {
     super(message);
@@ -82,5 +85,6 @@ export class FundingGatewayError extends Error {
     this.httpStatus = details.httpStatus ?? null;
     this.gatewayCode = details.gatewayCode ?? null;
     this.raw = details.raw;
+    this.responseHeaders = details.responseHeaders ?? null;
   }
 }

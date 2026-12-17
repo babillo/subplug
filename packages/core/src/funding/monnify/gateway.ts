@@ -323,6 +323,7 @@ export class MonnifyGateway implements FundingGateway {
       envelope,
       text: envelope ? null : text.slice(0, 500),
       about,
+      headers: replyHeaders(response),
     };
   }
 
@@ -333,6 +334,7 @@ export class MonnifyGateway implements FundingGateway {
       envelope: Envelope | null;
       text: string | null;
       about?: string | null;
+      headers?: Record<string, string>;
     },
   ): FundingGatewayError {
     // Say what Monnify actually answered (never anything we sent, which holds the keys):
@@ -354,8 +356,18 @@ export class MonnifyGateway implements FundingGateway {
       httpStatus: response.httpStatus,
       gatewayCode: response.envelope?.responseCode ?? null,
       raw: response.envelope ?? response.text,
+      responseHeaders: response.headers ?? null,
     });
   }
+}
+
+/** The reply's headers, minus cookies (Monnify support asks for them to trace a request). */
+function replyHeaders(response: Response): Record<string, string> {
+  const out: Record<string, string> = {};
+  response.headers.forEach((value, name) => {
+    if (name !== "set-cookie") out[name] = value;
+  });
+  return out;
 }
 
 /** Host and path of a URL (no query), e.g. "sandbox.monnify.com/api/v1/auth/login". */

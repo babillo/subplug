@@ -11,6 +11,7 @@ type Result = {
   ms: number;
   error?: string;
   fingerprint?: string[];
+  supportReport?: string | null;
 };
 
 export function MonnifyCheck() {
@@ -54,6 +55,23 @@ export function MonnifyCheck() {
             Monnify sign-in failed{where}: {result.error}
           </Notice>
         ))}
+      {result?.supportReport && (
+        <div className="grid gap-1 text-sm">
+          <p className="text-muted">
+            Details for Monnify support (only what Monnify sent back, never our keys):
+          </p>
+          <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-line p-3 font-mono text-xs">
+            {result.supportReport}
+          </pre>
+          <Button
+            variant="secondary"
+            className="justify-self-start"
+            onClick={() => void navigator.clipboard?.writeText(result.supportReport ?? "")}
+          >
+            Copy details
+          </Button>
+        </div>
+      )}
       {result?.fingerprint && (
         <div className="grid gap-1 text-sm">
           <p className="text-muted">
